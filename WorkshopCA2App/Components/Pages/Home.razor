@@ -1,10 +1,13 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 @using WorkshopCA2App.Models
+@using System.Text.Json
+@inject IHttpClientFactory ClientFactory
 
 <PageTitle>Workshop Registration</PageTitle>
 
 <h1>Workshop Registration</h1>
+<p>Venue: Dundalk</p>
 
 <p>
     <label for="name">Name</label>
@@ -31,7 +34,8 @@
     <label for="laptop">I need a laptop</label>
 </p>
 
-<button type="button" class="btn btn-primary" @onclick="Register">
+<button type="button" class="btn btn-primary"
+        @onclick="Register" disabled="@loadingWeather">
     Register
 </button>
 
@@ -44,6 +48,7 @@
 {
     <h2 class="mt-3">Registration confirmed</h2>
     <p>@registration.ToString()</p>
+    <p role="status"><strong>Dundalk weather (Open-Meteo)</strong> — @weatherMessage</p>
 }
 
 @code {
@@ -54,8 +59,10 @@
 
     private string errorMessage = "";
     private Registration? registration;
+    private bool loadingWeather;
+    private string weatherMessage = "";
 
-    private void Register()
+    private async Task Register()
     {
         errorMessage = "";
         registration = null;
@@ -79,5 +86,36 @@
         }
 
         registration = new Registration(name.Trim(), age.Value, workshop, needsLaptop);
+        await LoadWeather();
+    }
+
+    private async Task LoadWeather()
+    {
+        const string url =
+            "https://api.open-meteo.com/v1/forecast?latitude=54.00&longitude=-6.40&current=temperature_2m";
+
+        loadingWeather = true;
+        weatherMessage = "Loading weather...";
+
+        try
+        {
+            using HttpClient client = ClientFactory.CreateClient("WorkshopApis");
+            string response = await client.GetStringAsync(url);
+            using JsonDocument data = JsonDocument.Parse(response);
+
+            double temperature = data.RootElement.GetProperty("current")
+                .GetProperty("temperature_2m").GetDouble();
+
+            weatherMessage = $"Current temperature near the venue is {temperature:0.#} °C.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException
+            or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            weatherMessage = "Could not load Dundalk weather. Please try again.";
+        }
+        finally
+        {
+            loadingWeather = false;
+        }
     }
 }
