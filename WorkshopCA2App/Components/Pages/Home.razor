@@ -1,7 +1,83 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@using WorkshopCA2App.Models
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Workshop Registration</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>Workshop Registration</h1>
 
-Welcome to your new app.
+<p>
+    <label for="name">Name</label>
+    <input id="name" type="text" @bind="name" />
+</p>
+
+<p>
+    <label for="age">Age</label>
+    <input id="age" type="number" @bind="age" />
+</p>
+
+<p>
+    <label for="workshop">Workshop</label>
+    <select id="workshop" @bind="workshop">
+        <option value="">-- Choose a workshop --</option>
+        <option value="Web Design">Web Design</option>
+        <option value="C# Basics">C# Basics</option>
+        <option value="Databases">Databases</option>
+    </select>
+</p>
+
+<p>
+    <input id="laptop" type="checkbox" @bind="needsLaptop" />
+    <label for="laptop">I need a laptop</label>
+</p>
+
+<button type="button" class="btn btn-primary" @onclick="Register">
+    Register
+</button>
+
+@if (errorMessage != "")
+{
+    <p class="text-danger mt-3" role="alert">@errorMessage</p>
+}
+
+@if (registration != null)
+{
+    <h2 class="mt-3">Registration confirmed</h2>
+    <p>@registration.ToString()</p>
+}
+
+@code {
+    private string name = "";
+    private int? age;
+    private string workshop = "";
+    private bool needsLaptop;
+
+    private string errorMessage = "";
+    private Registration? registration;
+
+    private void Register()
+    {
+        errorMessage = "";
+        registration = null;
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            errorMessage = "Please enter your name.";
+            return;
+        }
+
+        if (!age.HasValue || !Registration.IsValidAge(age))
+        {
+            errorMessage = "Please enter a whole-number age between 1 and 120.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(workshop))
+        {
+            errorMessage = "Please choose a workshop.";
+            return;
+        }
+
+        registration = new Registration(name.Trim(), age.Value, workshop, needsLaptop);
+    }
+}
